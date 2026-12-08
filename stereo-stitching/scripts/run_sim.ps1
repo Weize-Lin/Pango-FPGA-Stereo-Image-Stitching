@@ -9,7 +9,7 @@ try {
     & vsim -c -do run.do -l simulation.log
     if ($LASTEXITCODE -ne 0) { throw "ModelSim failed: $LASTEXITCODE" }
     $result = Get-Content simulation.log -Raw
-    if ($result -notmatch 'PASS stereo:' -or $result -notmatch 'PASS capture and timing:' -or $result -notmatch 'PASS FIFO:' -or $result -notmatch 'PASS stream:' -or $result -notmatch 'PASS pattern:') { throw 'Missing test completion markers' }
+    if ($result -notmatch 'PASS stereo:' -or $result -notmatch 'PASS capture and timing:' -or $result -notmatch 'PASS FIFO:' -or $result -notmatch 'PASS stream:' -or $result -notmatch 'PASS pattern:' -or $result -notmatch 'PASS frame slots:') { throw 'Missing test completion markers' }
     Copy-Item frame*.ppm (Join-Path $project 'evidence') -Force
     Copy-Item simulation.log (Join-Path $project 'evidence/simulation.log')
     Write-Host "Simulation passed; work directory: $run"
