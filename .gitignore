@@ -17,3 +17,5 @@
 /stereo-stitching/evidence/*.snr
 /stereo-stitching/evidence/*.ppm
 /stereo-stitching/docs/training-extract.md
+
+/stereo-stitching/evidence/reference-workdir.txt

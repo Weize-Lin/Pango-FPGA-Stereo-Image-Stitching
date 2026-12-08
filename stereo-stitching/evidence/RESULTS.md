@@ -27,3 +27,8 @@ frame0/1使用同一合成场景，重叠区两图严格一致，因此硬切和
 像素域声明74.25MHz，综合估计余量6.144ns；采集域声明37.125MHz，存储域100MHz。综合有寄存器/常量裁剪和模块端口未设外部延迟警告；这些端口需板级时序数据后约束。当前数字属于综合估计，未运行本板布局布线，尚未接入DDR、PLL、SCCB和HDMI物理接口，也未测实际帧率。
 
 复现：先运行scripts/run_sim.ps1，再运行scripts/check_frames.py（需numpy、Pillow）；两个顶层分别运行scripts/run_synthesis.ps1与-Top camera_stream。源版本随本文件的Git提交固定，原始PDS快照保存在本地build目录。
+
+
+## 100H候选参考工程编译
+
+在“03/.../本地实验/29_HDMI_DDR3_OV5640_code”找到完整单目候选，PDS2025.2-ads临时副本compile成功（原PDS为2022.2-SP6.4），真实顶层hdmi_ddr_ov5640_top。此结果只确认候选源码/IP在现工具可解析，未合入自写双路系统。详见docs/source-audit.md。
