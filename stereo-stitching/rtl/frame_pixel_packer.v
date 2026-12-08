@@ -11,7 +11,7 @@ module frame_pixel_packer #(parameter SRC_W=1280,SRC_H=720)(
     input wire frame_error,
     input wire token_valid,
     output wire token_ready,
-    input wire [40:0] token,
+    input wire [42:0] token,
     output wire busy,
     output reg word_valid,
     input wire word_ready,
@@ -21,19 +21,20 @@ module frame_pixel_packer #(parameter SRC_W=1280,SRC_H=720)(
     output reg frame_done,frame_bad,
     output reg [2:0] error_code
 );
-    localparam IDLE=0,COLLECT=1,SEND=2,WAIT_WRITE=3;
-    reg [1:0] state;
+    localparam IDLE=0,COLLECT=1,SEND=2,WAIT_WRITE=3,WAIT_END=4;
+    reg [2:0] state;
     reg [11:0] ex,ey;
     reg [3:0] lane;
     reg [255:0] pack;
     reg [27:0] next_addr;
     reg poisoned;
     wire sof=token[40];
+    wire eof=token[41],token_error=token[42];
     wire [11:0] ty=token[39:28],tx=token[27:16];
     wire [15:0] pixel=token[15:0];
     wire coordinate_error=(tx!=ex || ty!=ey || sof!=(ex==0 && ey==0));
     assign busy=(state!=IDLE);
-    assign token_ready=(state==COLLECT && !frame_error);
+    assign token_ready=((state==COLLECT || state==WAIT_END) && !frame_error);
     always @(posedge clk or negedge rst_n) begin
         if(!rst_n) begin
             state<=IDLE;ex<=0;ey<=0;lane<=0;pack<=0;next_addr<=0;poisoned<=0;
@@ -53,7 +54,9 @@ module frame_pixel_packer #(parameter SRC_W=1280,SRC_H=720)(
                 if(frame_error) begin
                     state<=IDLE;frame_done<=1;frame_bad<=1;error_code<=2;
                 end else if(token_valid) begin
-                    if(coordinate_error) begin
+                    if(eof || token_error) begin
+                        state<=IDLE;frame_done<=1;frame_bad<=1;error_code<=token_error?3'd2:3'd5;
+                    end else if(coordinate_error) begin
                         state<=IDLE;frame_done<=1;frame_bad<=1;error_code<=1;
                     end else begin
                         if(!ex[0]) begin
@@ -65,10 +68,18 @@ module frame_pixel_packer #(parameter SRC_W=1280,SRC_H=720)(
                         end
                         if(ex==SRC_W-1) begin
                             ex<=0;
-                            if(ey==SRC_H-1) begin state<=IDLE;frame_done<=1;end
+                            if(ey==SRC_H-1) state<=WAIT_END;
                             else ey<=ey+1'b1;
                         end else ex<=ex+1'b1;
                     end
+                end
+            end
+            WAIT_END: begin
+                if(frame_error) begin state<=IDLE;frame_done<=1;frame_bad<=1;error_code<=2;end
+                else if(token_valid) begin
+                    state<=IDLE;frame_done<=1;
+                    if(token_error) begin frame_bad<=1;error_code<=2;end
+                    else if(!eof || sof || ty!=SRC_H) begin frame_bad<=1;error_code<=6;end
                 end
             end
             SEND: begin

@@ -2,8 +2,8 @@
 module tb_capture_timing;
  reg clk=0;always #5 clk=~clk;
  reg rst=0,ready=0,vs=1,href=0;reg [7:0] data=0;
- wire [15:0] pixel;wire valid,sof,odd;wire [11:0] cx,cy;
- dvp_rgb565 cap(clk,rst,ready,vs,href,data,pixel,valid,sof,cx,cy,odd);
+ wire [15:0] pixel;wire valid,sof,odd,eof,bad_frame;wire [11:0] cx,cy;
+ dvp_rgb565 cap(clk,rst,ready,vs,href,data,pixel,valid,sof,cx,cy,odd,eof,bad_frame);
  wire [11:0] x,y;wire de,hs,tvs;
  video_timing #(.H_ACTIVE(8),.H_FRONT(2),.H_SYNC(2),.H_BACK(2),.V_ACTIVE(4),.V_FRONT(1),.V_SYNC(1),.V_BACK(1)) timing(clk,rst,x,y,de,hs,tvs);
  task tick;

@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 module tb_packer;
  reg clk=0;always #5 clk=~clk;
- reg rst=0,begin_frame=0,err=0,tv=0;reg [27:0] base=0;reg [40:0] token=0;
+ reg rst=0,begin_frame=0,err=0,tv=0;reg [27:0] base=0;reg [42:0] token=0;
  wire tr,busy,wv,fd,fb;wire [27:0] wa;wire [255:0] wd;wire [2:0] code;
  reg wr=0,ack=0,ackerr=0,force_stall=0,immediate=0,fail_write=0;
  wire done=ack || (immediate && wv && wr);
@@ -59,9 +59,18 @@ module tb_packer;
   @(posedge clk);#2;@(negedge clk);tv=0;
  end
  endtask
+ task send_eof;
+ begin
+  @(negedge clk);tv=1;token={1'b0,1'b1,1'b0,12'd3,12'd0,16'd0};#1;
+  while(!tr) begin @(negedge clk);#1;end
+  @(posedge clk);#2;@(negedge clk);tv=0;
+ end
+ endtask
  task full_frame;
  begin
   for(j=0;j<3;j=j+1) for(i=0;i<64;i=i+1) send_pixel(i,j,(i==0&&j==0));
+  if(!busy || fd) $fatal(1,"published without EOF");
+  send_eof();
  end
  endtask
  initial begin

@@ -22,14 +22,15 @@
 | 文件 | 作用 |
 | --- | --- |
 | rtl/dvp_rgb565.v | PCLK域按高字节在先拼出RGB565，等待完整帧起点后采集 |
-| rtl/async_pixel_fifo.v | Gray指针双时钟FIFO，默认512×41位，注册读输出 |
+| rtl/async_pixel_fifo.v | Gray指针双时钟FIFO，采集通路512×43位，注册读输出 |
 | rtl/camera_ready_stream.v | 采集与FIFO读适配组合，提供存储域ready/valid输出 |
 | rtl/fifo_token_reader.v | 两个缓存项与未返回读请求的空间预留，保持受阻数据 |
 | rtl/frame_pixel_packer.v | 原始坐标校验、水平2:1抽取、16像素打包及写完成处理 |
 | rtl/camera_frame_ingress.v | SOF申请帧槽，连接像素打包和完整帧发布 |
-| rtl/camera_stream.v | DVP采集到存储域，输出{SOF,Y,X,RGB565}及粘滞错误 |
+| rtl/camera_stream.v | DVP采集到存储域，输出{错误,EOF,SOF,Y,X,RGB565}及粘滞错误 |
 | rtl/stitch_map.v | 从输出坐标求左右源坐标、有效区和0–256融合权重 |
 | rtl/rgb565_blend.v | 各颜色通道独立加权、加128后右移8位舍入 |
+| rtl/stereo_write_arbiter.v | 两路帧写请求轮流使用存储出口，完成/错误回报原通道 |
 | rtl/stereo_frame_slots.v | 每路三个帧槽，完整帧发布、按时间差配对及显示边界原子换帧 |
 | rtl/stereo_stream_core.v | 源读请求与一拍读返回对齐、融合、缺失像素计数 |
 | rtl/video_timing.v | 1280×720有效区、1650×750总时序 |

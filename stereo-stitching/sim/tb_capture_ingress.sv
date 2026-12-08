@@ -2,7 +2,7 @@
 module tb_capture_ingress;
  reg pclk=0,clk=0;always #20 pclk=~pclk;always #5 clk=~clk;
  reg rst=0,vs=1,href=0;reg [7:0] byte_data=0;
- wire tv,tr,ce;wire [40:0] token;wire ss,sd,sb,wv;wire [27:0] addr;wire [255:0] data;wire [2:0] code;
+ wire tv,tr,ce;wire [42:0] token;wire ss,sd,sb,wv;wire [27:0] addr;wire [255:0] data;wire [2:0] code;
  wire [1:0] busy,lw,rw,ld,rd;wire dv,pc;wire [31:0] pairs,drops,repeats,skew;
  reg ready=0,ack=0;integer delay_count=0,seed=427,words=0,good=0,bad=0,id=1,x,y,k;
  reg [15:0] pixel,expected;
@@ -59,7 +59,10 @@ module tb_capture_ingress;
   start_frame();for(y=0;y<3;y=y+1) line(y,0);send_byte(0,0);vs=1;
   repeat(100) @(negedge clk);
   if(good!=1 || bad || words!=6 || ce) $fatal(1,"capture reset recovery");
-  $display("PASS capture ingress: DVP bytes -> CDC FIFO -> ready stream -> allocated frame writes; odd-line rejection and reset recovery");$finish;
+  id=4;words=0;start_frame();line(0,0);line(1,0);line(2,1);vs=1;
+  repeat(100) @(negedge clk);
+  if(!ce || bad!=1 || good!=1 || busy[0]) $fatal(1,"final line odd byte published");
+  $display("PASS capture ingress: DVP bytes -> CDC FIFO -> ready stream -> allocated frame writes; first/final-line odd-byte rejection and reset recovery");$finish;
  end
  initial begin #1000000;$fatal(1,"watchdog");end
 endmodule

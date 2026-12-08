@@ -7,7 +7,7 @@ Copy-Item (Join-Path $project 'rtl') $run -Recurse
 Copy-Item (Join-Path $project 'constraints') $run -Recurse
 $tcl=(Get-Content (Join-Path $PSScriptRoot 'synthesize.tcl') -Raw).Replace('stereo_pattern_top',$Top)
 if($Top -eq 'camera_stream' -or $Top -eq 'camera_ready_stream') { $tcl=$tcl.Replace('constraints/pixel.fdc','constraints/camera.fdc') }
-if($Top -eq 'stereo_frame_slots' -or $Top -eq 'frame_pixel_packer' -or $Top -eq 'camera_frame_ingress') { $tcl=$tcl.Replace('constraints/pixel.fdc','constraints/frame_slots.fdc') }
+if($Top -eq 'stereo_frame_slots' -or $Top -eq 'frame_pixel_packer' -or $Top -eq 'camera_frame_ingress' -or $Top -eq 'stereo_write_arbiter') { $tcl=$tcl.Replace('constraints/pixel.fdc','constraints/frame_slots.fdc') }
 $tcl | Set-Content (Join-Path $run 'build.tcl')
 Push-Location $run
 try {

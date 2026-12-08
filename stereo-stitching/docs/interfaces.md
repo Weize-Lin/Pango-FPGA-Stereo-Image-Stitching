@@ -10,7 +10,7 @@ RGB565，每个颜色分量独立计算。存储侧候选每路640×720，由原
 
 DVP高有效VSYNC表示场消隐，HREF高有效，像素高字节先到。VSYNC下降与首行字节之间至少留一个PCLK空拍。capture_ready跨两级同步；初始化完成后等待新帧，避免从半帧开采。每行末丢弃残留奇数字节并报错。
 
-camera_stream输出token[40]=SOF、[39:28]=Y、[27:16]=X、[15:0]=RGB565。read_en && !empty时发起读，下一注册输出token_valid表明数据有效。ADDR_BITS至少2。复位同时清两个域的指针，各域同步释放。实际工程还需对Gray指针跨域布线延迟/偏斜按本板时钟添加约束并检查CDC。
+camera_stream输出43位token：[42]错误、[41]EOF、[40]SOF、[39:28]Y、[27:16]X、[15:0]RGB565。普通像素的高两位为0；VSYNC进入消隐时产生EOF，排在该帧所有像素后面，EOF的Y字段保存捕获行数。read_en && !empty时发起读，下一注册输出token_valid表明数据有效。ADDR_BITS至少2。复位同时清两个域的指针，各域同步释放。实际工程还需对Gray指针跨域布线延迟/偏斜按本板时钟添加约束并检查CDC。
 
 capture_error在PCLK域，FIFO溢出或奇数字节时置1，保持到复位。存储控制器读取此状态须同步；发现错误不能显示未完成帧，应丢弃帧并恢复。该错误策略尚待DDR帧控制器接入。两个摄像头各实例化一个采集模块，不能把两个PCLK直接合并。
 
@@ -50,6 +50,15 @@ frame_pixel_packer默认输入1280×720，要求SRC_W是32的正整数倍。检�
 
 word_valid/word_ready握手接受一个写命令，随后write_done确认该命令完成；两者也可同拍。最多一个未完成命令。word_valid受阻时保持数据与地址，frame_error也不能撤回它；必须等该命令write_done后才slot_done/slot_bad释放帧槽。write_error只随write_done有效。此接口还不是Pango原生AXI端口，需要后续适配器确认命令完成和读写顺序。
 
-error_code：1坐标/SOF异常，2采集错误，3存储写错误，4基地址未对齐。异常时丢弃剩余输入直到下次SOF；capture_error粘滞时需复位采集链路再恢复。busy期间额外begin_frame不接受。
+error_code：1坐标/SOF异常，2采集错误，3存储写错误，4基地址未对齐，5提前EOF，6预期矩形后的多余像素/错误EOF或行数，7入口停滞超时。异常时丢弃剩余输入直到下次SOF；capture_error粘滞时需复位采集链路再恢复。busy期间额外begin_frame不接受。
 
-当前完成条件是预期矩形最后一个像素到达，且此前写命令都已完成。还需加入有序帧结束事件，检查矩形结束后的额外像素和末行尾部错误；不能仅用当前像素数判定所有摄像头帧边界错误均已覆盖。输入长时间缺失时也需上层看门狗发frame_error。
+当前完成条件是：预期矩形所有像素按序到达、写命令全部完成、随后收到有效EOF且行数等于SRC_H。末像素后仍保持busy，等待真正的帧结束；EOF提前、多出像素、多出空行、EOF带错误标志或同时标SOF，均拒绝发布。DVP收尾时的残留奇字节通过EOF错误标志保留。
+
+camera_frame_ingress包含无进展看门狗，WATCHDOG_CYCLES默认10000000个存储时钟，0禁用。token被接收、写请求被接收或写完成时重置计数。超时后报7；若仍有在途写请求，保持占用直到write_done，不提前回收帧槽。error_code锁存最近完成帧的结果，下一完整帧成功后恢复0。实际阈值按存储时钟及允许的DDR停顿设置。
+
+
+## 双路写请求仲裁
+
+stereo_write_arbiter连接两个camera_frame_ingress的word端口，合并成一个规范化memory写出口。request_ready只表示请求已被仲裁器寄存，complete/error才回报存储完成和错误。每次完成后优先服务另一通道；两路持续请求时交替处理。存储未ready时保持地址和256位数据，任何时刻最多一条在途写。
+
+此模块的memory接口仍需连接本板Pango DDR控制器适配器，不等同于原生AXI协议。仲裁不改变字节地址；左右各三帧槽地址必须不重叠。单独综合的宽数据接口会超过物理IO数，它们用于片内模块连接。
