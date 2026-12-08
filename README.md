@@ -4,7 +4,7 @@
 
 - [pretest/traffic-light](pretest/traffic-light/)：领板前筛选题二，LED 交通灯。包含 PDS 工程、RTL、引脚约束、仿真和设计说明。
 
-正式双目图像实时拼接与融合系统后续放在根目录下独立的 `stereo-stitching/`，与 `pretest/` 并列；该目录目前尚未创建。
+- [stereo-stitching](stereo-stitching/)：正式赛题，包含自写采集、跨时钟FIFO、拼接融合、显示时序、ModelSim回归与PDS模块综合脚本。当前离线核心已验证，待本队实板资料接入DDR与HDMI。
 
 ## 本地工作资料
 

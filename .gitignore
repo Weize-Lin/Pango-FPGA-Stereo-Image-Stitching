@@ -3,3 +3,17 @@
 /AGENTS.md
 /PROJECT_STATUS.md
 /*.docx
+
+# Local supplier code and generated implementation data.
+/stereo-stitching/vendor/
+/stereo-stitching/build/
+/stereo-stitching/sim/work/
+/stereo-stitching/sim/transcript
+/stereo-stitching/sim/*.wlf
+/stereo-stitching/sim/modelsim.ini
+/pretest/.vscode/
+
+/stereo-stitching/evidence/*.log
+/stereo-stitching/evidence/*.snr
+/stereo-stitching/evidence/*.ppm
+/stereo-stitching/docs/training-extract.md

@@ -1,0 +1,4 @@
+# Module-level analysis clocks, to be replaced by measured board clocks.
+create_clock -name camera_pclk -period 26.936 [get_ports pclk]
+create_clock -name storage_clk -period 10.000 [get_ports storage_clk]
+set_clock_groups -asynchronous -group [get_clocks camera_pclk] -group [get_clocks storage_clk]
