@@ -6,8 +6,8 @@ New-Item -ItemType Directory $run | Out-Null
 Copy-Item (Join-Path $project 'rtl') $run -Recurse
 Copy-Item (Join-Path $project 'constraints') $run -Recurse
 $tcl=(Get-Content (Join-Path $PSScriptRoot 'synthesize.tcl') -Raw).Replace('stereo_pattern_top',$Top)
-if($Top -eq 'camera_stream') { $tcl=$tcl.Replace('constraints/pixel.fdc','constraints/camera.fdc') }
-if($Top -eq 'stereo_frame_slots') { $tcl=$tcl.Replace('constraints/pixel.fdc','constraints/frame_slots.fdc') }
+if($Top -eq 'camera_stream' -or $Top -eq 'camera_ready_stream') { $tcl=$tcl.Replace('constraints/pixel.fdc','constraints/camera.fdc') }
+if($Top -eq 'stereo_frame_slots' -or $Top -eq 'frame_pixel_packer' -or $Top -eq 'camera_frame_ingress') { $tcl=$tcl.Replace('constraints/pixel.fdc','constraints/frame_slots.fdc') }
 $tcl | Set-Content (Join-Path $run 'build.tcl')
 Push-Location $run
 try {
@@ -15,7 +15,7 @@ try {
  $code=$LASTEXITCODE
 } finally {
  Pop-Location
- $saved=Join-Path $project ('build/synthesis_'+(Get-Date -Format 'yyyyMMdd_HHmmss'))
+ $saved=Join-Path $project ('build/'+$Top+'_synthesis_'+(Get-Date -Format 'yyyyMMdd_HHmmss'))
  New-Item -ItemType Directory -Force $saved | Out-Null
  Copy-Item (Join-Path $run '*') $saved -Recurse -Force
  Copy-Item (Join-Path $run 'build_console.log') (Join-Path $project ('evidence/'+$Top+'_synthesis.log')) -Force

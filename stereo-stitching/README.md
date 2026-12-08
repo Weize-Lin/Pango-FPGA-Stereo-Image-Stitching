@@ -23,6 +23,10 @@
 | --- | --- |
 | rtl/dvp_rgb565.v | PCLK域按高字节在先拼出RGB565，等待完整帧起点后采集 |
 | rtl/async_pixel_fifo.v | Gray指针双时钟FIFO，默认512×41位，注册读输出 |
+| rtl/camera_ready_stream.v | 采集与FIFO读适配组合，提供存储域ready/valid输出 |
+| rtl/fifo_token_reader.v | 两个缓存项与未返回读请求的空间预留，保持受阻数据 |
+| rtl/frame_pixel_packer.v | 原始坐标校验、水平2:1抽取、16像素打包及写完成处理 |
+| rtl/camera_frame_ingress.v | SOF申请帧槽，连接像素打包和完整帧发布 |
 | rtl/camera_stream.v | DVP采集到存储域，输出{SOF,Y,X,RGB565}及粘滞错误 |
 | rtl/stitch_map.v | 从输出坐标求左右源坐标、有效区和0–256融合权重 |
 | rtl/rgb565_blend.v | 各颜色通道独立加权、加128后右移8位舍入 |
@@ -33,4 +37,9 @@
 
 接口与存储连接见 [接口约定](docs/interfaces.md)。测试证据见 [验证结果](evidence/RESULTS.md)。领板操作见 [领板与点亮](docs/bring-up.md)。
 
-下一步：取得本队实板配套原理图与完整例程，接入本板PLL、摄像头SCCB、DDR3帧缓存和HDMI输出，再做布局布线及实测。当前综合入口是计算模块，没有可烧录板级顶层。
+下一步：完成双路DDR请求仲裁和显示行预取，取得本队实板配套原理图与完整例程，接入本板PLL、摄像头SCCB、DDR3物理控制器和HDMI输出，再做布局布线及实测。当前综合入口是计算模块，没有可烧录板级顶层。
+
+
+单独运行一个用例：`& ./stereo-stitching/scripts/run_sim.ps1 -Test tb_capture_ingress`。默认运行所有用例；每组必须输出对应PASS标记才算成功。
+
+新增存储模块综合：`-Top frame_pixel_packer`、`-Top camera_frame_ingress`、`-Top camera_ready_stream`。这些内部模块具有宽数据端口，单独综合报告的IO数量不代表最终板级引脚需求。

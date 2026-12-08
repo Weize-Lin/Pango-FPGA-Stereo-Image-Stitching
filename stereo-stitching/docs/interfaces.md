@@ -38,3 +38,18 @@ stereo_frame_slots运行于存储域，每路3槽，slot=0/1/2。start[0/1]请�
 MAX_SKEW以存储域计数器tick为单位，默认100000仅是候选阈值，必须结合实际时钟/帧率设定。时间差大于阈值时丢旧留新并重复上次显示；可处理32位计数器自然回绕，两路时间差须小于2^31。配对与计数不能证明两路曝光同步，还需真实摄像头时钟/触发和采集时间差测量。
 
 displayed_pairs统计发布的新帧对，dropped_frames统计坏帧、pending被新帧替换、过大时间差淘汰以及忙时拒绝start，repeated_frames统计显示边界没有可发布帧对的次数（包括启动阶段）。display_valid为0时显示黑场或彩条。以上管理器已自检并单独综合；与DDR写完成信号、预取握手的连接仍待实现。
+
+
+## 摄像头到帧写请求的连接
+
+推荐使用camera_ready_stream替代camera_stream的直接读口。它在存储域提供token_valid/token_ready：只有两者同时为1才消费token，暂停时数据保持不变。fifo_token_reader用两个缓存项记录已接收数据，并为未返回的FIFO读请求预留空间，防止下游暂停造成覆盖。capture_error已跨两级同步到存储域，保持到整条采集链路复位。
+
+camera_frame_ingress在SOF处发slot_start，等待帧槽控制器busy/write_slot确认后启动frame_pixel_packer，然后才消费首个像素。默认每槽间隔1MiB，每帧640×720×2=921600字节；每路基地址由BASE_ADDR设置，左右各三个槽必须使用不重叠地址区。槽间隔需容纳整帧，地址以32字节对齐，地址总和须在28位范围内。
+
+frame_pixel_packer默认输入1280×720，要求SRC_W是32的正整数倍。检查矩形内每个像素的X/Y顺序和SOF，仅保留偶数列；每16个保留像素组成256位，时间最早的像素放最低16位。word_addr是字节地址，每个字增加32；连接具体DDR控制器时按其地址单位换算。
+
+word_valid/word_ready握手接受一个写命令，随后write_done确认该命令完成；两者也可同拍。最多一个未完成命令。word_valid受阻时保持数据与地址，frame_error也不能撤回它；必须等该命令write_done后才slot_done/slot_bad释放帧槽。write_error只随write_done有效。此接口还不是Pango原生AXI端口，需要后续适配器确认命令完成和读写顺序。
+
+error_code：1坐标/SOF异常，2采集错误，3存储写错误，4基地址未对齐。异常时丢弃剩余输入直到下次SOF；capture_error粘滞时需复位采集链路再恢复。busy期间额外begin_frame不接受。
+
+当前完成条件是预期矩形最后一个像素到达，且此前写命令都已完成。还需加入有序帧结束事件，检查矩形结束后的额外像素和末行尾部错误；不能仅用当前像素数判定所有摄像头帧边界错误均已覆盖。输入长时间缺失时也需上层看门狗发frame_error。
