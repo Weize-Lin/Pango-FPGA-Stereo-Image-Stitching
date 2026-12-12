@@ -1,0 +1,4 @@
+# Module-level analysis clocks, no board pin constraints.
+create_clock -name storage_clk -period 10.000 [get_ports storage_clk]
+create_clock -name pixel_clk -period 13.468 [get_ports pixel_clk]
+set_clock_groups -asynchronous -group [get_clocks storage_clk] -group [get_clocks pixel_clk]

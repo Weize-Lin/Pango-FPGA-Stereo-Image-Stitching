@@ -9,6 +9,8 @@ $tcl=(Get-Content (Join-Path $PSScriptRoot 'synthesize.tcl') -Raw).Replace('ster
 if($Top -eq 'camera_stream' -or $Top -eq 'camera_ready_stream') { $tcl=$tcl.Replace('constraints/pixel.fdc','constraints/camera.fdc') }
 if($Top -eq 'stereo_frame_slots' -or $Top -eq 'frame_pixel_packer' -or $Top -eq 'camera_frame_ingress' -or $Top -eq 'stereo_write_arbiter') { $tcl=$tcl.Replace('constraints/pixel.fdc','constraints/frame_slots.fdc') }
 if($Top -eq 'stereo_capture_writer') { $tcl=$tcl.Replace('constraints/pixel.fdc','constraints/stereo_capture.fdc') }
+if($Top -eq 'stereo_line_cache' -or $Top -eq 'stereo_display') { $tcl=$tcl.Replace('constraints/pixel.fdc','constraints/display.fdc') }
+if($Top -eq 'stereo_video_system') { $tcl=$tcl.Replace('constraints/pixel.fdc','constraints/video_system.fdc') }
 $tcl | Set-Content (Join-Path $run 'build.tcl')
 Push-Location $run
 try {

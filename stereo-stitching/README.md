@@ -2,7 +2,7 @@
 
 工具：PDS 2025.2-ads、ModelSim Intel FPGA Edition 2020.1。当前候选器件 PG2L100H-6FBG676；领板后核对完整型号和连接。
 
-已实现：双路DVP采集到共享存储写出口的集成顶层、双路三帧槽与时间差配对控制、RGB565 DVP字节采集、帧起点标记、异步像素FIFO、固定水平/垂直偏移映射、渐变融合/硬切/并排三种模式、720p时序、带存储读口的拼接核心和合成图集成顶层。
+已实现：双路DVP采集经帧存储和行预取到拼接输出的集成系统、双路三帧槽与时间差配对控制、RGB565 DVP字节采集、帧起点标记、异步像素FIFO、固定水平/垂直偏移映射、渐变融合/硬切/并排三种模式、720p时序、带存储读口的拼接核心和合成图集成顶层。
 
 ## 快速运行
 
@@ -23,6 +23,10 @@
 | --- | --- |
 | rtl/dvp_rgb565.v | PCLK域按高字节在先拼出RGB565，等待完整帧起点后采集 |
 | rtl/async_pixel_fifo.v | Gray指针双时钟FIFO，采集通路512×43位，注册读输出 |
+| rtl/stereo_video_system.v | 采集、帧存储、换帧与拼接显示的完整规范化存储接口系统 |
+| rtl/stereo_display.v | 乒乓行预取、等比例居中显示、三模式和迟到处理 |
+| rtl/stereo_line_cache.v | 双时钟双路行缓存，后台读存储并预取下一行 |
+| rtl/display_frame_bridge.v | 旧读任务结束后跨域换帧，返回一致的帧基址 |
 | rtl/stereo_capture_writer.v | 两路独立PCLK采集、帧槽、写入口与共享写仲裁的集成顶层 |
 | rtl/video_colorbars.v | 720p八色条，供摄像头到货前验证HDMI |
 | rtl/camera_ready_stream.v | 采集与FIFO读适配组合，提供存储域ready/valid输出 |
@@ -40,7 +44,7 @@
 
 接口与存储连接见 [接口约定](docs/interfaces.md)。测试证据见 [验证结果](evidence/RESULTS.md)。领板操作见 [领板与点亮](docs/bring-up.md)。
 
-下一步：完成双路DDR请求仲裁和显示行预取，取得本队实板配套原理图与完整例程，接入本板PLL、摄像头SCCB、DDR3物理控制器和HDMI输出，再做布局布线及实测。当前综合入口是计算模块，没有可烧录板级顶层。
+下一步：实现Pango原生DDR适配，核对本板DDR参考/核心时钟，并接入板级PLL、摄像头SCCB及HDMI输出，再做布局布线及实测。当前综合入口是计算模块，没有可烧录板级顶层。
 
 
 单独运行一个用例：`& ./stereo-stitching/scripts/run_sim.ps1 -Test tb_capture_ingress`。默认运行所有用例；每组必须输出对应PASS标记才算成功。
@@ -53,3 +57,6 @@
 已准备100H/27MHz/MS7210彩条候选，见[晚上彩条操作说明](docs/colorbar-bringup.md)。自写板级顶层在board/hdmi_colorbar_top.v，构建命令为 `& ./stereo-stitching/scripts/build_colorbar.ps1`。脚本读取本地供应商参考资料，不上传其专有源码。完整PDS工程在本地build，候选交接包在output/hdmi_colorbar_100h_candidate；先核对本队板号、时钟和引脚，再使用。
 
 双路集成综合入口：`& ./stereo-stitching/scripts/run_synthesis.ps1 -Top stereo_capture_writer`。当前存储出口仍是规范化请求/完成接口，接本板DDR物理控制器的适配和显示行预取尚待完成。
+
+
+完整系统默认将两路1280×720等比例显示为各640×360，融合为1216×360并放在720p画布中央。运行 `-Test tb_video_system` 验证边显示边采集下一帧，`-Test tb_video_system_full` 验证默认尺寸并导出system_panorama.ppm。`-Top stereo_video_system` 综合整个数据通路；目前还需本板Pango原生DDR适配和板级摄像头/HDMI连接。
