@@ -62,3 +62,14 @@ camera_frame_ingress包含无进展看门狗，WATCHDOG_CYCLES默认10000000个�
 stereo_write_arbiter连接两个camera_frame_ingress的word端口，合并成一个规范化memory写出口。request_ready只表示请求已被仲裁器寄存，complete/error才回报存储完成和错误。每次完成后优先服务另一通道；两路持续请求时交替处理。存储未ready时保持地址和256位数据，任何时刻最多一条在途写。
 
 此模块的memory接口仍需连接本板Pango DDR控制器适配器，不等同于原生AXI协议。仲裁不改变字节地址；左右各三帧槽地址必须不重叠。单独综合的宽数据接口会超过物理IO数，它们用于片内模块连接。
+
+
+## 双路采集写入集成顶层
+
+stereo_capture_writer包含两路camera_ready_stream、两个camera_frame_ingress、共享stereo_frame_slots和stereo_write_arbiter。默认左路基地址0，右路3MiB，每槽1MiB，共6槽。memory_addr仍为字节地址，memory_done回报原请求通道。
+
+capture_ready[0/1]由板级初始化完成信号控制，分别同步到各PCLK。frame_boundary必须由显示侧在旧帧全部读事务结束后经握手送入存储域；不能接异步VSYNC。left/right_display_base与display_valid在边界后更新，供显示预取读取。
+
+内部timestamp为存储时钟计数器，在入口受理SOF时记录；display_skew反映两个入口的受理时间差，可能包含FIFO排队时间，不是摄像头曝光时间差。实际曝光同步需要摄像头时钟/触发方案和实测，不能用此计数代替。
+
+当前分析约束为存储100MHz、两路DVP字节时钟74.25MHz，时钟组异步；最终还需本板时钟和CDC Gray总线布线延迟/偏斜约束。规范化写出口需Pango原生控制器适配，尚未连接物理DDR。

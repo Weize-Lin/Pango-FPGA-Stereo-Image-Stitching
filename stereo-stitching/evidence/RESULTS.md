@@ -1,6 +1,6 @@
 # 当前版本验证结果
 
-日期：2026-12-08（北京时间）。工具：ModelSim Intel FPGA Edition 2020.1、PDS 2025.2 build211867（ads）。器件候选PG2L100H-6FBG676。版本以本文件所属Git提交为准；历史版本数据见logs/2026-12-08.md。
+日期：2026-12-12（北京时间）。工具：ModelSim Intel FPGA Edition 2020.1、PDS 2025.2 build211867（ads）。器件候选PG2L100H-6FBG676。版本以本文件所属Git提交为准；历史版本数据见logs/2026-12-08.md。
 
 ## ModelSim功能验证
 
@@ -49,3 +49,26 @@
 已验证的是自写模块和采集到规范化帧写请求的连接。尚需集成两路采集/帧槽/仲裁、实现Pango原生DDR接口适配、显示双路行预取、换帧握手、板级PLL/SCCB/HDMI约束、布局布线与实测。模拟存储完成不能替代DDR刷新和两路带宽实测。
 
 复现：scripts/run_sim.ps1运行全部用例，-Test指定单用例；scripts/check_frames.py比对导出PPM（numpy/Pillow）。scripts/run_synthesis.ps1 -Top 指定上述模块，build目录保存原始综合快照。
+
+
+## 12月12日新增集成与板级候选验证
+
+既有13组用例源码保留，新增3组分别在ModelSim通过，当前共16组。新增用例及整个设计的编译均0错误0警告：
+
+| 用例 | 当前证据 |
+| --- | --- |
+| tb_stereo_capture | 9744存储时钟，左24/右19写字，3对原子发布；独立PCLK、随机存储停顿、缺一路、写错误及恢复，最终显示槽内容逐像素检查 |
+| tb_stereo_capture_full | 两路各1280×720、约74.25MHz独立字节时钟、模拟正常行消隐；57600写字逐地址/逐像素检查，零采集溢出，一对完整帧发布；3200107存储时钟 |
+| tb_colorbars | 两个1650×750帧周期、1843200有效像素，八色条/消隐/HS/VS逐拍检查，实际RTL输出见colorbars.png |
+
+stereo_capture_writer在候选100H单独综合：1689 LUT、2344 FF、2 DRM、0 APM/锁存器。100MHz存储域综合估计余量1.258ns，74.25MHz左右PCLK各10.919ns。此结果为集成模块综合，宽存储端口是片内接口。
+
+### HDMI彩条候选完整实现
+
+已用本机100H单目参考的PLL和MS7210控制源码生成独立彩条工程，原参考文件未改。输入27MHz，PLL的ODIV0由28改14、STATIC_DUTY0同样改14，输出74.25MHz；公式核对安装目录UG041001第53页。像素输出为720p60，34个引脚均从同一参考FDC提取并检查覆盖/无重复。
+
+首轮布局布线暴露cfg_clk→pixel_clk复位释放的恢复/移除违例。改为每个时钟域从PLL锁定信号独立同步释放，保留HDMI配置域1ms启动延时；未用虚假路径例外隐藏该违例。重跑完整PDS流程后，多角时序All Constraints Met：最差建立3.528ns、保持0.116ns、恢复10.721ns、移除0.649ns。布局布线资源231 LUT、200 FF、1 DRM、1 GPLL、34 IO。
+
+位流3791112字节，完整工程本地build/hdmi_colorbar_20261212_093500，候选交接包output/hdmi_colorbar_100h_candidate。已核对包内SHA256SUMS。脚本会拒绝时序报告未通过的候选。
+
+当前候选依据为PG2L100H-6FBG676、27MHz、MS7210参考连接；本队底板/核心板版号与实际引脚待晚上核对，尚未烧录或确认显示器画面。HDMI输出外部延迟暂按max2.0ns/min0.5ns预算，需随实板接收时序核对。

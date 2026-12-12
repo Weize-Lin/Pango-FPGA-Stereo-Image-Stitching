@@ -1,0 +1,5 @@
+# Analysis clocks for the integrated capture writer, not a board pin file.
+create_clock -name storage_clk -period 10.000 [get_ports clk]
+create_clock -name left_pclk -period 13.468 [get_ports left_pclk]
+create_clock -name right_pclk -period 13.468 [get_ports right_pclk]
+set_clock_groups -asynchronous -group [get_clocks storage_clk] -group [get_clocks left_pclk] -group [get_clocks right_pclk]
